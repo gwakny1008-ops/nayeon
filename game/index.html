@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#6bbf59">
+<title>향주머니 잡기 · Perfume in My Phone</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; height: 100%;
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+    background: linear-gradient(#8fd3ff 0%, #bfe8ff 35%, #6bbf59 35%, #4f9e3f 100%);
+    color: #2b2b2b;
+    user-select: none; -webkit-user-select: none;
+    touch-action: manipulation;
+    overscroll-behavior: none;
+  }
+  .app {
+    max-width: 480px; margin: 0 auto; height: 100%;
+    display: flex; flex-direction: column;
+    padding: calc(12px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));
+  }
+  .sub { margin: -6px 0 10px; text-align: center; font-size: 13px; font-weight: 700; letter-spacing: 1px; color: #4b1d73; }
+  h1 { margin: 0 0 10px; text-align: center; font-size: 26px; color: #fff; text-shadow: 0 2px 0 rgba(0,0,0,.2); }
+  .hud { display: flex; gap: 10px; }
+  .box {
+    flex: 1; background: rgba(255,255,255,.92); border-radius: 14px;
+    padding: 8px 10px; text-align: center; box-shadow: 0 3px 0 rgba(0,0,0,.12);
+  }
+  .box .label { font-size: 13px; color: #666; }
+  .box .value { font-size: 28px; font-weight: 800; }
+  .time-bar { height: 8px; background: rgba(255,255,255,.5); border-radius: 4px; margin: 10px 0 4px; overflow: hidden; }
+  .time-fill { height: 100%; width: 100%; background: #ffcc33; transition: width .1s linear; }
+  .time-fill.low { background: #ff5a4e; }
+
+  .board {
+    flex: 1; display: grid;
+    grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr);
+    gap: 10px; margin-top: 14px; align-content: center;
+    max-height: 480px;
+  }
+  .hole {
+    position: relative; aspect-ratio: 1 / 1; width: 100%;
+    overflow: hidden; border-radius: 50% 50% 18px 18px;
+  }
+  .hole::after { /* 구멍 입구 */
+    content: ""; position: absolute; left: 6%; right: 6%; bottom: 4%; height: 30%;
+    background: radial-gradient(ellipse at center, #3a2414 0%, #5a3a22 70%, #6e4a2c 100%);
+    border-radius: 50%; z-index: 1;
+  }
+  /* Perfume in My Phone 향주머니 캐릭터 */
+  .mole {
+    position: absolute; left: 50%; bottom: 12%; width: 68%; height: 86%;
+    transform: translate(-50%, 125%);
+    transition: transform .12s ease-out;
+    z-index: 2; pointer-events: none;
+  }
+  .hole.up .mole { transform: translate(-50%, 0); }
+  .hole.hit .mole { transform: translate(-50%, 125%); transition-duration: .2s; }
+  .mole .frill { /* 주머니 윗부분 주름 */
+    position: absolute; top: 12%; left: 24%; right: 24%; height: 22%;
+    background:
+      repeating-linear-gradient(90deg, rgba(255,255,255,.0) 0 14%, rgba(255,255,255,.18) 14% 18%),
+      linear-gradient(#7b45ad, #5b2a86);
+    border-radius: 45% 45% 12% 12%;
+  }
+  .mole .tie { /* 끈 */
+    position: absolute; top: 31%; left: 27%; right: 27%; height: 6%;
+    background: #e9c46a; border-radius: 4px; box-shadow: 0 1px 0 #b8902f;
+  }
+  .mole .loop {
+    position: absolute; top: 25%; width: 16%; height: 10%;
+    border: 3px solid #e9c46a; border-radius: 50%;
+  }
+  .mole .loop.l { left: 33%; transform: rotate(-25deg); }
+  .mole .loop.r { right: 33%; transform: rotate(25deg); }
+  .mole .body {
+    position: absolute; left: 0; right: 0; top: 35%; bottom: 0;
+    background: radial-gradient(circle at 38% 28%, #9a62cf, #5b2a86 55%, #3d1660 100%);
+    border-radius: 40% 40% 32% 32%;
+  }
+  .mole .ring { /* 맥세이프 링 */
+    position: absolute; left: 20%; right: 20%; top: 46%; bottom: 6%;
+    border: 3px solid rgba(233,196,106,.55); border-radius: 50%;
+  }
+  .mole .eye {
+    position: absolute; top: 58%; width: 13%; height: 13%;
+    background: #fff; border-radius: 50%;
+  }
+  .mole .eye::after {
+    content: ""; position: absolute; left: 25%; top: 25%; width: 55%; height: 55%;
+    background: #1d1d1d; border-radius: 50%;
+  }
+  .mole .eye.l { left: 30%; } .mole .eye.r { right: 30%; }
+  .mole .cheek { position: absolute; top: 72%; width: 13%; height: 6%; background: #ff9ec4; border-radius: 50%; opacity: .85; }
+  .mole .cheek.l { left: 20%; } .mole .cheek.r { right: 20%; }
+  .mole .mouth {
+    position: absolute; top: 72%; left: 50%; width: 12%; height: 6%; transform: translateX(-50%);
+    border-bottom: 3px solid #fff; border-radius: 0 0 50% 50%;
+  }
+  .mole .scent { /* 향기 반짝이 */
+    position: absolute; color: #e7d4ff; font-size: 14px; line-height: 1;
+    animation: scent 1.2s ease-in-out infinite;
+  }
+  .mole .scent.a { top: 6%; left: 8%; }
+  .mole .scent.b { top: 0; right: 10%; animation-delay: .6s; font-size: 11px; }
+  @keyframes scent { 50% { transform: translateY(-5px); opacity: .4; } }
+  .hole.hit .eye { height: 3%; top: 63%; border-radius: 2px; }
+  .hole.hit .eye::after { display: none; }
+  .hole.hit .mouth { border-bottom: 0; border-top: 3px solid #fff; border-radius: 50% 50% 0 0; }
+  .hole .cover { position: absolute; inset: 0; z-index: 3; } /* 터치 영역 */
+  .pop {
+    position: absolute; left: 50%; top: 20%; transform: translateX(-50%);
+    font-weight: 900; font-size: 22px; color: #fff; text-shadow: 0 2px 0 #c0392b;
+    z-index: 4; pointer-events: none; animation: rise .5s ease-out forwards;
+  }
+  @keyframes rise { to { transform: translate(-50%, -30px); opacity: 0; } }
+  .pop.minus { color: #fff; text-shadow: 0 2px 0 #333; font-size: 24px; }
+  .pop.boom { top: 30%; font-size: 40px; text-shadow: none; animation: boom .45s ease-out forwards; }
+  @keyframes boom { from { transform: translateX(-50%) scale(.4); } 60% { transform: translateX(-50%) scale(1.3); opacity: 1; } to { transform: translateX(-50%) scale(1.4); opacity: 0; } }
+
+  /* 향이 다 빠진 회색 주머니 (-1점) */
+  .bomb {
+    position: absolute; left: 50%; bottom: 12%; width: 66%; height: 80%;
+    transform: translate(-50%, 125%);
+    transition: transform .12s ease-out;
+    z-index: 2; pointer-events: none;
+  }
+  .hole.up.is-bomb .bomb { transform: translate(-50%, 0); }
+  .hole.up.is-bomb .mole { transform: translate(-50%, 125%); }
+  .hole.hit .bomb { transform: translate(-50%, 125%); transition-duration: .2s; }
+  .bomb .gfrill { /* 축 처진 윗부분 */
+    position: absolute; top: 16%; left: 26%; right: 30%; height: 20%;
+    background:
+      repeating-linear-gradient(90deg, transparent 0 14%, rgba(255,255,255,.15) 14% 18%),
+      linear-gradient(#a3a3a3, #858585);
+    border-radius: 40% 50% 12% 12%;
+    transform: rotate(-14deg); transform-origin: 50% 100%;
+  }
+  .bomb .gtie { /* 풀린 끈 */
+    position: absolute; top: 33%; left: 30%; right: 30%; height: 5%;
+    background: #9b9b9b; border-radius: 4px;
+  }
+  .bomb .gstring {
+    position: absolute; top: 35%; right: 22%; width: 4%; height: 16%;
+    background: #9b9b9b; border-radius: 3px; transform: rotate(-20deg);
+  }
+  .bomb .gbody { /* 납작하게 꺼진 몸통 */
+    position: absolute; left: 4%; right: 4%; top: 37%; bottom: 0;
+    background: radial-gradient(circle at 40% 30%, #b5b5b5, #8c8c8c 60%, #6e6e6e 100%);
+    border-radius: 30% 34% 46% 46% / 26% 26% 60% 60%;
+  }
+  .bomb .gpatch { /* 해진 자국 */
+    position: absolute; top: 80%; left: 16%; width: 16%; height: 9%;
+    border-top: 2px dashed #5e5e5e; transform: rotate(-12deg);
+  }
+  .bomb .geye {
+    position: absolute; top: 58%; width: 12%; height: 4%;
+    border-top: 3px solid #333; border-radius: 50% 50% 0 0;
+  }
+  .bomb .geye.l { left: 28%; } .bomb .geye.r { right: 28%; }
+  .bomb .gmouth {
+    position: absolute; top: 72%; left: 50%; width: 14%; height: 6%; transform: translateX(-50%);
+    border-top: 3px solid #333; border-radius: 50% 50% 0 0;
+  }
+  .bomb .gsweat {
+    position: absolute; top: 52%; right: 16%; width: 7%; height: 10%;
+    background: #cfe7ff; border-radius: 50% 0 50% 50%; transform: rotate(-45deg);
+  }
+  .bomb .fume { /* 빠져나간 향 */
+    position: absolute; color: #7d7d7d; font-size: 16px; font-weight: 900; line-height: 1;
+    animation: fume 1.4s ease-in-out infinite;
+  }
+  .bomb .fume.a { top: 2%; left: 10%; }
+  .bomb .fume.b { top: 8%; right: 6%; animation-delay: .7s; }
+  @keyframes fume { 0% { transform: translateY(4px); opacity: 0; } 50% { opacity: .9; } 100% { transform: translateY(-8px); opacity: 0; } }
+  .board.shake { animation: shake .3s; }
+  @keyframes shake {
+    20% { transform: translateX(-8px); } 40% { transform: translateX(8px); }
+    60% { transform: translateX(-5px); } 80% { transform: translateX(5px); }
+  }
+
+  .overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,.5);
+    display: flex; align-items: center; justify-content: center; z-index: 10;
+  }
+  .overlay.hidden { display: none; }
+  .card {
+    background: #fff; border-radius: 20px; padding: 24px 22px; width: min(320px, 86vw);
+    text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,.25);
+  }
+  .card h2 { margin: 0 0 8px; font-size: 24px; }
+  .card p { margin: 6px 0; font-size: 16px; color: #444; }
+  .card .big { font-size: 44px; font-weight: 900; color: #2b2b2b; margin: 6px 0; }
+  /* 게임 방법 */
+  .card { max-height: 92vh; overflow-y: auto; }
+  .guide { text-align: left; margin: 10px 0 4px; background: #f7f2fc; border-radius: 14px; padding: 12px; }
+  .guide-title { font-weight: 900; font-size: 16px; color: #4b1d73; margin-bottom: 8px; text-align: center; }
+  .guide-row { display: flex; align-items: center; gap: 10px; padding: 6px 0; font-size: 14px; line-height: 1.35; color: #333; word-break: keep-all; }
+  .guide-row + .guide-row { border-top: 1px solid #ebe1f5; }
+  .guide-row b { color: #222; }
+  .guide-row .plus { color: #6a2fa3; } .guide-row .minus { color: #d63a3a; }
+  .mini, .gicon {
+    position: relative; width: 48px; height: 48px; flex: none;
+    border-radius: 12px; background: #fff; overflow: hidden;
+    display: flex; align-items: center; justify-content: center; font-size: 26px;
+  }
+  .mini .mole, .mini .bomb { transform: translate(-50%, 0); bottom: 2%; transition: none; }
+  .mini .scent, .mini .fume { display: none; }
+
+  /* 쿠폰 */
+  .coupon {
+    position: relative; margin: 12px 0 4px; padding: 18px 14px 14px;
+    background: linear-gradient(135deg, #fff4f7, #ffe3ec);
+    border: 3px dashed #ff8fa3; border-radius: 16px;
+  }
+  .coupon::before, .coupon::after { /* 티켓 홈 */
+    content: ""; position: absolute; top: 50%; width: 22px; height: 22px; margin-top: -11px;
+    background: #fff; border-radius: 50%;
+  }
+  .coupon::before { left: -14px; } .coupon::after { right: -14px; }
+  .coupon-tag {
+    display: inline-block; padding: 3px 12px; border-radius: 999px;
+    background: #ff6f91; color: #fff; font-size: 12px; font-weight: 800; letter-spacing: 2px;
+  }
+  .coupon-text { margin: 10px 0 6px; font-size: 22px; font-weight: 900; color: #d6336c; word-break: keep-all; }
+  .coupon-note { font-size: 13px; color: #888; }
+  .card.coupon-mode h2 { color: #d6336c; }
+  button {
+    margin-top: 14px; width: 100%; padding: 14px; font-size: 20px; font-weight: 800;
+    border: 0; border-radius: 14px; background: #ff7a3d; color: #fff;
+    box-shadow: 0 4px 0 #c85a26; font-family: inherit;
+  }
+  button:active { transform: translateY(3px); box-shadow: 0 1px 0 #c85a26; }
+</style>
+</head>
+<body>
+<div class="app">
+  <h1>💜 향주머니 잡기</h1>
+  <div class="sub">Perfume in My Phone</div>
+  <div class="hud">
+    <div class="box"><div class="label">점수</div><div class="value" id="score">0</div></div>
+    <div class="box"><div class="label">남은 시간</div><div class="value" id="time">30</div></div>
+  </div>
+  <div class="time-bar"><div class="time-fill" id="timeFill"></div></div>
+  <div class="board" id="board"></div>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="card">
+    <h2 id="title">향주머니 잡기</h2>
+    <div id="result" style="display:none">
+      <p>최종 점수</p>
+      <div class="big" id="finalScore">0</div>
+    </div>
+    <div class="coupon" id="coupon" style="display:none">
+      <div class="coupon-tag">COUPON</div>
+      <div class="coupon-text" id="couponText"></div>
+      <div class="coupon-note">(수업용 가상 쿠폰)</div>
+    </div>
+    <div class="guide" id="guide">
+      <div class="guide-title">📖 게임 방법</div>
+      <div class="guide-row">
+        <div class="mini" id="miniGood"></div>
+        <div>튀어나오는 <b>보라색 향주머니</b>를 터치하면 <b class="plus">+1점</b></div>
+      </div>
+      <div class="guide-row">
+        <div class="mini" id="miniBad"></div>
+        <div>향이 다 빠진 <b>회색 주머니</b>를 누르면 <b class="minus">-1점</b>! 피하세요</div>
+      </div>
+      <div class="guide-row">
+        <div class="gicon">⏱️</div>
+        <div>제한 시간은 <b><span id="gTime">30</span>초</b>, 갈수록 빨라져요</div>
+      </div>
+      <div class="guide-row">
+        <div class="gicon">🎟️</div>
+        <div><b><span id="gScore">20</span>점 이상</b>이면 할인 쿠폰을 받아요</div>
+      </div>
+    </div>
+    <p id="desc" style="display:none"></p>
+    <p id="best">최고 점수: 0</p>
+    <button id="startBtn">시작하기</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  const GAME_TIME = 30;
+  const HOLES = 9;
+  // ▼ 쿠폰 설정: 여기 문구와 기준 점수만 바꾸면 돼요
+  const COUPON_SCORE = 20;
+  const COUPON_TEXT = '첫 구매 3,000원 할인';
+  // ▼ 회색 주머니(-1점)가 나올 확률 (0.2 = 20%)
+  const BOMB_CHANCE = 0.2;
+
+  const board = document.getElementById('board');
+  const scoreEl = document.getElementById('score');
+  const timeEl = document.getElementById('time');
+  const timeFill = document.getElementById('timeFill');
+  const overlay = document.getElementById('overlay');
+  const startBtn = document.getElementById('startBtn');
+  const titleEl = document.getElementById('title');
+  const resultEl = document.getElementById('result');
+  const finalScoreEl = document.getElementById('finalScore');
+  const descEl = document.getElementById('desc');
+  const bestEl = document.getElementById('best');
+  const couponEl = document.getElementById('coupon');
+  const couponText = document.getElementById('couponText');
+
+  let best = 0;
+  try { best = parseInt(localStorage.getItem('moleBest') || '0', 10) || 0; } catch (e) {}
+  bestEl.textContent = '최고 점수: ' + best;
+
+  const MOLE_HTML =
+      '<div class="mole"><span class="scent a">✦</span><span class="scent b">✦</span>' +
+      '<div class="frill"></div><div class="loop l"></div><div class="loop r"></div><div class="tie"></div>' +
+      '<div class="body"></div><div class="ring"></div>' +
+      '<div class="eye l"></div><div class="eye r"></div>' +
+      '<div class="cheek l"></div><div class="cheek r"></div><div class="mouth"></div></div>';
+  const BOMB_HTML =
+      '<div class="bomb"><span class="fume a">~</span><span class="fume b">~</span>' +
+      '<div class="gfrill"></div><div class="gtie"></div><div class="gstring"></div>' +
+      '<div class="gbody"></div><div class="gpatch"></div>' +
+      '<div class="geye l"></div><div class="geye r"></div><div class="gmouth"></div><div class="gsweat"></div></div>';
+  document.getElementById('miniGood').innerHTML = MOLE_HTML;
+  document.getElementById('miniBad').innerHTML = BOMB_HTML;
+  document.getElementById('gTime').textContent = GAME_TIME;
+  document.getElementById('gScore').textContent = COUPON_SCORE;
+
+  // 구멍 9개 만들기
+  const holes = [];
+  for (let i = 0; i < HOLES; i++) {
+    const hole = document.createElement('div');
+    hole.className = 'hole';
+    hole.innerHTML =
+      MOLE_HTML + BOMB_HTML +
+      '<div class="cover"></div>';
+    hole.querySelector('.cover').addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      whack(i);
+    });
+    board.appendChild(hole);
+    holes.push({ el: hole, up: false, timer: null });
+  }
+
+  let score = 0, playing = false, endTime = 0, tickId = null, spawnId = null;
+
+  function whack(i) {
+    const h = holes[i];
+    if (!playing || !h.up) return;
+    h.up = false;
+    clearTimeout(h.timer);
+    h.el.classList.remove('up');
+    h.el.classList.add('hit');
+    if (h.bomb) {
+      // 회색 주머니: -1점 (0점 아래로는 내려가지 않음)
+      score = Math.max(0, score - 1);
+      addPop(h.el, '💨', 'pop boom');
+      addPop(h.el, '-1', 'pop minus');
+      board.classList.remove('shake');
+      void board.offsetWidth;
+      board.classList.add('shake');
+      vibrate([60, 40, 60]);
+    } else {
+      score++;
+      addPop(h.el, '+1', 'pop');
+      vibrate(30);
+    }
+    scoreEl.textContent = score;
+    setTimeout(() => h.el.classList.remove('hit'), 200);
+  }
+
+  function addPop(el, text, cls) {
+    const pop = document.createElement('div');
+    pop.className = cls;
+    pop.textContent = text;
+    el.appendChild(pop);
+    setTimeout(() => pop.remove(), 500);
+  }
+
+  function vibrate(p) {
+    if (navigator.vibrate) { try { navigator.vibrate(p); } catch (e) {} }
+  }
+
+  function showMole() {
+    if (!playing) return;
+    const free = holes.map((h, i) => i).filter(i => !holes[i].up && !holes[i].el.classList.contains('hit'));
+    if (free.length) {
+      const i = free[Math.floor(Math.random() * free.length)];
+      const h = holes[i];
+      const elapsed = GAME_TIME - (endTime - Date.now()) / 1000;
+      // 시간이 지날수록 캐릭터가 빨리 숨음 (1000ms → 500ms)
+      const stay = Math.max(500, 1000 - elapsed * 17) + Math.random() * 300;
+      h.bomb = Math.random() < BOMB_CHANCE;
+      h.el.classList.toggle('is-bomb', h.bomb);
+      h.up = true;
+      h.el.classList.add('up');
+      h.timer = setTimeout(() => { h.up = false; h.el.classList.remove('up'); }, stay);
+    }
+    const elapsed = GAME_TIME - (endTime - Date.now()) / 1000;
+    const gap = Math.max(350, 800 - elapsed * 15) * (0.6 + Math.random() * 0.6);
+    spawnId = setTimeout(showMole, gap);
+  }
+
+  function tick() {
+    const left = Math.max(0, (endTime - Date.now()) / 1000);
+    timeEl.textContent = Math.ceil(left);
+    timeFill.style.width = (left / GAME_TIME * 100) + '%';
+    timeFill.classList.toggle('low', left <= 5);
+    if (left <= 0) endGame();
+  }
+
+  function startGame() {
+    score = 0;
+    scoreEl.textContent = 0;
+    holes.forEach(h => { h.up = false; h.bomb = false; clearTimeout(h.timer); h.el.classList.remove('up', 'hit', 'is-bomb'); });
+    overlay.classList.add('hidden');
+    playing = true;
+    endTime = Date.now() + GAME_TIME * 1000;
+    tick();
+    tickId = setInterval(tick, 100);
+    spawnId = setTimeout(showMole, 400);
+  }
+
+  function endGame() {
+    playing = false;
+    clearInterval(tickId);
+    clearTimeout(spawnId);
+    holes.forEach(h => { h.up = false; clearTimeout(h.timer); h.el.classList.remove('up'); });
+    let newBest = false;
+    if (score > best) {
+      best = score; newBest = true;
+      try { localStorage.setItem('moleBest', String(best)); } catch (e) {}
+    }
+    const gotCoupon = score >= COUPON_SCORE;
+    const card = overlay.querySelector('.card');
+    card.classList.toggle('coupon-mode', gotCoupon);
+    if (gotCoupon) {
+      titleEl.textContent = '🎟️ 쿠폰 획득!';
+      couponText.textContent = COUPON_TEXT;
+      couponEl.style.display = 'block';
+    } else {
+      titleEl.textContent = newBest ? '🎉 신기록!' : '게임 종료';
+      couponEl.style.display = 'none';
+    }
+    resultEl.style.display = 'block';
+    finalScoreEl.textContent = score;
+    document.getElementById('guide').style.display = 'none';
+    descEl.style.display = gotCoupon ? 'none' : 'block';
+    descEl.innerHTML = COUPON_SCORE + '점 이상이면 쿠폰을 받을 수 있어요!';
+    bestEl.textContent = '최고 점수: ' + best + (newBest ? ' (신기록!)' : '');
+    startBtn.textContent = '다시 하기';
+    overlay.classList.remove('hidden');
+  }
+
+  startBtn.addEventListener('click', startGame);
+  // 더블탭 확대 방지
+  document.addEventListener('dblclick', e => e.preventDefault(), { passive: false });
+})();
+</script>
+</body>
+</html>
